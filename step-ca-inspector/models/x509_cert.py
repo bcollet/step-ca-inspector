@@ -7,6 +7,7 @@ import asn1
 import dateutil
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 
 class list:
@@ -75,7 +76,22 @@ class cert:
         self.pub_key = cert.public_key().public_bytes(
             serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
         )
-        self.pub_alg = cert.public_key_algorithm_oid._name
+
+        if isinstance(cert.public_key(), rsa.RSAPublicKey):
+            self.pub_alg = f"RSA {cert.public_key().key_size}"
+        elif isinstance(cert.public_key(), ec.EllipticCurvePublicKey):
+            curve = cert.public_key().curve
+            if isinstance(curve, ec.SECP256R1):
+                self.pub_alg = "ECDSA P-256"
+            elif isinstance(curve, ec.SECP384R1):
+                self.pub_alg = "ECDSA P-384"
+            elif isinstance(curve, ec.SECP521R1):
+                self.pub_alg = "ECDSA P-521"
+            else:
+                self.pub_alg = f"ECDSA {cert.public_key().curve.name}"
+        else:
+            self.pub_alg = cert.public_key_algorithm_oid._name
+
         self.sig_alg = cert.signature_algorithm_oid._name
         self.issuer = cert.issuer.rfc4514_string()
         self.subject = cert.subject.rfc4514_string({x509.NameOID.EMAIL_ADDRESS: "E"})

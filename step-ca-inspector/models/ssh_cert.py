@@ -126,11 +126,18 @@ class cert:
 
     def get_public_key_params(self, public_key):
         if isinstance(public_key, asymmetric.ec.EllipticCurvePublicKey):
-            key_type = "ECDSA"
+            if isinstance(public_key.curve, asymmetric.ec.SECP256R1):
+                key_type = "ECDSA P-256"
+            elif isinstance(public_key.curve, asymmetric.ec.SECP384R1):
+                key_type = "ECDSA P-384"
+            elif isinstance(public_key.curve, asymmetric.ec.SECP521R1):
+                key_type = "ECDSA P-521"
+            else:
+                key_type = f"ECDSA {public_key.curve.name}"
         elif isinstance(public_key, asymmetric.ed25519.Ed25519PublicKey):
             key_type = "ED25519"
         elif isinstance(public_key, asymmetric.rsa.RSAPublicKey):
-            key_type = "RSA"
+            key_type = f"RSA {public_key.key_size}"
 
         key_str = public_key.public_bytes(
             serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH

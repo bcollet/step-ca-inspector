@@ -34,6 +34,7 @@ except ValidationError as e:
 class Metrics:
     def __init__(self):
         x509_label_names = [
+            "algorithm",
             "subject",
             "san",
             "serial",
@@ -65,7 +66,13 @@ class Metrics:
             multiprocess_mode="mostrecent",
         )
 
-        ssh_label_names = ["key_id", "principals", "serial", "certificate_type"]
+        ssh_label_names = [
+            "key_id",
+            "key_type",
+            "principals",
+            "serial",
+            "certificate_type",
+        ]
         self.ssh_cert_not_before = Gauge(
             "step_ca_ssh_certificate_not_before_timestamp_seconds",
             "Certificate not valid before timestamp",
@@ -214,6 +221,7 @@ async def update_metrics():
     )
     for cert in x509_certs:
         labels = {
+            "algorithm": cert.pub_alg,
             "subject": cert.subject,
             "san": ",".join(f"{x['type']}:{x['value']}" for x in cert.san_names),
             "serial": cert.serial,
@@ -237,6 +245,7 @@ async def update_metrics():
             "principals": ",".join([x.decode() for x in cert.principals]),
             "serial": cert.serial,
             "key_id": cert.key_id.decode(),
+            "key_type": cert.public_key_type,
             "certificate_type": getattr(sshCertType, cert.type.name).value,
         }
 
