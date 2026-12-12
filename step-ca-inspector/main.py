@@ -35,6 +35,7 @@ class Metrics:
     def __init__(self):
         x509_label_names = [
             "algorithm",
+            "issuer",
             "subject",
             "san",
             "serial",
@@ -71,6 +72,7 @@ class Metrics:
             "key_type",
             "principals",
             "serial",
+            "signing_key",
             "certificate_type",
         ]
         self.ssh_cert_not_before = Gauge(
@@ -222,6 +224,7 @@ async def update_metrics():
     for cert in x509_certs:
         labels = {
             "algorithm": cert.pub_alg,
+            "issuer": cert.issuer,
             "subject": cert.subject,
             "san": ",".join(f"{x['type']}:{x['value']}" for x in cert.san_names),
             "serial": cert.serial,
@@ -244,6 +247,7 @@ async def update_metrics():
         labels = {
             "principals": ",".join([x.decode() for x in cert.principals]),
             "serial": cert.serial,
+            "signing_key": cert.signing_key.decode(),
             "key_id": cert.key_id.decode(),
             "key_type": cert.public_key_type,
             "certificate_type": getattr(sshCertType, cert.type.name).value,
